@@ -97,7 +97,7 @@ cat("Cellules retenues :", length(cellules_ok), "\n")   # à noter dans journal.
 # Fichiers mondiaux annuels à 0,25° : chacun est lourd, donc on le découpe
 # tout de suite sur le Bénin et on supprime l'original.
 # Le script reprend là où il s'est arrêté si la connexion coupe.
-url_base <- "https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_daily/netcdf/p25/"
+url_base <- "https://data.chc.ucsb.edu/products/CHIRPS/v2.0//global_daily/netcdf/p25/"
 modele   <- gdhy[[1]]                      # grille 0,5° de GDHY
 
 for (a in annees) {
