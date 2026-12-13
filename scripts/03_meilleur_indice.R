@@ -50,10 +50,21 @@ write_csv(tableau, "data/processed/tableau_indices.csv")
 
 # --- 3. Meilleur indice ------------------------------------------------------
 # Critère principal : le taux de détection (c'est ce qui compte pour une
-# assurance) ; en cas d'égalité, la corrélation de Spearman.
-ordre    <- order(-detection, -spearman)
-meilleur <- names(detection)[ordre[1]]
-cat("\nMeilleur indice :", meilleur, "\n")
+# assurance). Mais deux taux proches peuvent ne différer que par le hasard.
+# On compare donc les deux meilleurs avec un test de McNemar (mêmes années de
+# perte, détectées ou non par chaque indice). Si la différence n'est pas
+# significative (p > 0,05), on départage avec la corrélation de Spearman.
+ordre <- names(sort(detection, decreasing = TRUE))
+a <- ordre[1]; b <- ordre[2]
+test <- mcnemar.test(table(factor(pertes[[paste0("bas_", a)]], 0:1),
+                           factor(pertes[[paste0("bas_", b)]], 0:1)))
+cat("\nMcNemar", a, "contre", b, ": p =", signif(test$p.value, 3), "\n")
+
+meilleur <- if (test$p.value > 0.05) {
+  cat("Taux de détection non distinguables : on départage par Spearman.\n")
+  names(which.max(spearman))
+} else a
+cat("Meilleur indice :", meilleur, "\n")
 
 # --- 4. Copule de Clayton sur le meilleur indice -----------------------------
 # Pseudo-observations (rangs ramenés dans ]0,1[) de l'indice et de r.
