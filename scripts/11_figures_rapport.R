@@ -24,27 +24,40 @@ cellules <- panel |>
   group_by(cell_id, lon, lat) |>
   summarise(freq_perte = mean(perte), .groups = "drop")
 
-ben0 <- st_as_sf(gadm("BEN", level = 0, path = "data/raw/gadm"))
-ben1 <- st_as_sf(gadm("BEN", level = 1, path = "data/raw/gadm"))
+ben1 <- st_make_valid(st_as_sf(gadm("BEN", level = 1, path = "data/raw/gadm")))
+
+# Contour du pays : union des départements, sans les « trous » internes
+# (lacs, bras de rivière) qui dessinaient des pointillés à l'intérieur.
+morceaux <- st_cast(st_union(ben1), "POLYGON")
+morceaux <- morceaux[as.numeric(st_area(morceaux)) > 1e7]          # > 10 km²
+ben0 <- st_sfc(lapply(morceaux, function(p) st_polygon(list(p[[1]]))), crs = st_crs(ben1))
+
+# Échelle : valeur minimale et maximale affichées
+pc <- 100 * range(cellules$freq_perte)
+dizaines <- seq(ceiling(pc[1] / 10) * 10, floor(pc[2] / 10) * 10, 10)
+dizaines <- dizaines[dizaines - pc[1] > 3 & pc[2] - dizaines > 3]   # évite les chevauchements
+graduations <- sort(c(ceiling(pc[1]), dizaines, floor(pc[2])))
 
 fig1 <- ggplot() +
-  geom_sf(data = ben1, fill = "grey96", colour = "grey70", linewidth = 0.3) +
+  geom_sf(data = ben1, fill = "grey96", colour = "grey80", linewidth = 0.2) +
   geom_tile(data = cellules, aes(lon, lat, fill = 100 * freq_perte),
             width = 0.5, height = 0.5, colour = "white", linewidth = 0.3, alpha = 0.9) +
   geom_sf(data = ben0, fill = NA, colour = "grey30", linewidth = 0.5) +
   geom_hline(yintercept = 9, linetype = "dashed", colour = "grey40") +
   annotate("text", x = 0.9, y = 9.12, label = "9° N", hjust = 0, size = 3, colour = "grey30") +
-  scale_fill_gradient(low = "#fde0c5", high = "#b2182b",
-                      name = "Années de perte\n(% de 1982-2016)") +
+  scale_fill_gradient(low = "#fde0c5", high = "#b2182b", limits = pc,
+                      breaks = graduations, name = "Années de perte\n(% de 1982-2016)") +
   coord_sf(xlim = c(0.7, 4), ylim = c(6.1, 12.6), expand = FALSE) +
   labs(x = NULL, y = NULL,
-       caption = sprintf("%d cellules GDHY de 0,5°\nperte = rendement à plus de 10 %% sous la tendance",
-                         nrow(cellules))) +
+       caption = paste0(nrow(cellules), " cellules GDHY de 0,5° qui touchent le Bénin au-dessus de 9° N.\n",
+                        "Une cellule en bordure couvre aussi une partie du pays voisin,\n",
+                        "et son rendement GDHY porte sur toute la cellule.\n",
+                        "Perte = rendement à plus de 10 % sous la tendance.")) +
   theme_minimal(base_size = 10) +
   theme(panel.grid = element_line(colour = "grey92"),
         plot.caption.position = "plot", plot.caption = element_text(hjust = 0))
 
-ggsave("figures/fig1_carte_cellules.png", fig1, width = 4.6, height = 6.2, dpi = 300)
+ggsave("figures/fig1_carte_cellules.png", fig1, width = 4.8, height = 6.6, dpi = 300)
 
 # --- Fig. 2 : schéma de la validation ----------------------------------------
 annees <- 1982:2016
