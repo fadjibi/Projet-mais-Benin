@@ -8,6 +8,7 @@
 #
 # Définitions du plan :
 #   - zone : centre et nord, latitude > 9° N (une seule saison des pluies)
+#   - période : 1982-2016 (1981 écartée, voir plus bas)
 #   - I1 = cumul de pluie de juin à septembre
 #   - I2 = cumul pendant la floraison (15 juillet - 15 août)
 #   - I3 = - (plus longue séquence sèche, jours de suite < 1 mm, juin-septembre)
@@ -23,8 +24,11 @@ library(ggplot2)
 dir.create("figures", showWarnings = FALSE)
 
 # --- 1. Rendements : zone > 9° N, tendance retirée par cellule ---------------
+# On retire 1981 : cette année, les rendements GDHY de l'est du pays sont
+# 1,8 à 2,6 fois plus hauts que la tendance (r jusqu'à +164 %), un artefact de
+# la première année de la série. Période étudiée : 1982-2016.
 rendements <- read_csv("data/processed/yields.csv", show_col_types = FALSE) |>
-  filter(lat > 9) |>
+  filter(lat > 9, year >= 1982) |>
   group_by(cell_id) |>
   mutate(y_chapeau = fitted(lm(yield ~ year)),
          r         = (yield - y_chapeau) / y_chapeau,
