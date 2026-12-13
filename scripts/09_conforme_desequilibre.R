@@ -85,7 +85,7 @@ for (k in seq_along(annees)) {
   en0 <- cv.glmnet(X_appr, y_sev, family = "binomial", alpha = 0.5, foldid = foldid)
   en1 <- cv.glmnet(X_appr, y_sev, family = "binomial", alpha = 0.5, foldid = foldid,
                    weights = w)
-  pr_en <- function(m) as.numeric(predict(m, X_test, s = "lambda.1se", type = "response"))
+  pr_en <- function(m) as.numeric(predict(m, X_test, s = "lambda.min", type = "response"))
 
   sorties[[k]] <- tibble(
     year = a, cell_id = test$cell_id, perte = test$perte, severe = test$severe,

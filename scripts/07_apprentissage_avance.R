@@ -83,8 +83,11 @@ for (k in seq_along(annees)) {
   # C. Elastic net (alpha = 0,5), lambda choisi par validation interne par année
   mC <- cv.glmnet(X_appr, appr$perte, family = "binomial", alpha = 0.5,
                   foldid = foldid)
-  sC_appr <- as.numeric(predict(mC, X_appr, s = "lambda.1se", type = "response"))
-  sC      <- as.numeric(predict(mC, X_test, s = "lambda.1se", type = "response"))
+  # lambda.min (et non lambda.1se, qui annulait souvent tous les coefficients :
+  # le modèle prédisait alors seulement la fréquence des pertes en apprentissage)
+  sC_appr <- as.numeric(predict(mC, X_appr, s = "lambda.min", type = "response"))
+  sC      <- as.numeric(predict(mC, X_test, s = "lambda.min", type = "response"))
+  nC      <- sum(coef(mC, s = "lambda.min")[-1] != 0)
 
   # D. Forêt aléatoire (seuil calé sur les prédictions hors sac, non biaisées)
   mD <- ranger(x = as.data.frame(X_appr), y = factor(appr$perte),
@@ -110,6 +113,7 @@ for (k in seq_along(annees)) {
     year = a, cell_id = test$cell_id, perte = test$perte,
     r = test$r, z_I1 = test$z_I1,
     A = sA, B = sB, C = sC, D = sD, E = sE,
+    freq_appr = mean(appr$perte), coef_en = nC,
     alerte_A = alerte(sA, sA_appr), alerte_B = alerte(sB, sB_appr),
     alerte_C = alerte(sC, sC_appr), alerte_D = alerte(sD, sD_appr),
     alerte_E = alerte(sE, sE_appr), arbres_xgb = n_opt)
@@ -144,6 +148,16 @@ cat("\nValidation : une année retirée à la fois (", length(annees), "plis )\n
 cat("Années de perte :", sum(pertes), "sur", nrow(resultats), "\n")
 cat("(p_vs_seuil : test de DeLong, H0 = même AUC que le seuil sur I1)\n\n")
 print(as.data.frame(tableau), row.names = FALSE)
+# Diagnostic : un modèle qui prédit seulement la fréquence des pertes de ses
+# années d'apprentissage. En retirant une année, cette fréquence baisse quand
+# l'année testée a beaucoup de pertes : son AUC tombe SOUS 0,5. Un modèle qui
+# n'a rien appris de plus se comporte pareil.
+cat("\nDiagnostic - AUC de la fréquence d'apprentissage seule :",
+    round(as.numeric(auc(roc(resultats$perte, resultats$freq_appr, levels = c(0, 1),
+                             direction = "<", quiet = TRUE))), 3), "\n")
+cat("Elastic net - coefficients non nuls par pli :\n")
+print(summary(distinct(resultats, year, coef_en)$coef_en))
+
 cat("\nNombre d'arbres xgboost choisi par pli :\n")
 print(table(resultats |> distinct(year, arbres_xgb) |> pull(arbres_xgb)))
 write_csv(tableau, "data/processed/tableau_modeles_avance.csv")
