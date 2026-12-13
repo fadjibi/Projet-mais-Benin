@@ -156,6 +156,7 @@ for (k in seq_along(annees)) {
   alerte <- function(s, s_appr) s >= seuil_alerte(s_appr, appr$perte)
   resultats[[k]] <- tibble(
     year = a, cell_id = test$cell_id, perte = test$perte,
+    r = test$r, z_I1 = test$z_I1,
     A = sA, B = sB, C = sC, D = sD, E = sE,
     alerte_A = alerte(sA, sA_appr), alerte_B = alerte(sB, sB_appr),
     alerte_C = alerte(sC, sC_appr), alerte_D = alerte(sD, sD_appr),
