@@ -1,0 +1,231 @@
+\documentclass[11pt,aspectratio=169]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tikz}
+
+\usetheme{default}
+\definecolor{bleu}{HTML}{13325B}
+\definecolor{orange}{HTML}{D89B12}
+\definecolor{rouge}{HTML}{B4372F}
+\definecolor{gris}{HTML}{6B7280}
+\setbeamercolor{frametitle}{fg=bleu}
+\setbeamercolor{structure}{fg=bleu}
+\setbeamercolor{title}{fg=bleu}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}{\color{orange}$\blacktriangleright$}
+\setbeamertemplate{footline}{\hfill{\color{gris}\scriptsize F. Adjibi \quad Pertes de maïs au Bénin \quad \insertframenumber/\inserttotalframenumber}\hspace{6mm}\vspace{3mm}}
+
+% Figure si le fichier existe, sinon cadre indiquant le fichier attendu
+\newcommand{\fig}[2]{\IfFileExists{../figures/#1}{\includegraphics[width=#2]{../figures/#1}}{%
+\fcolorbox{orange}{orange!8}{\parbox[c][0.45\textheight][c]{#2}{\centering\small Figure à insérer :\\\texttt{../figures/\detokenize{#1}}}}}}
+\newcommand{\chiffre}[2]{\begin{minipage}[t]{0.3\textwidth}\centering{\color{bleu}\fontsize{26}{28}\selectfont\bfseries #1}\\[2pt]{\small #2}\end{minipage}}
+\newcommand{\aretenir}[1]{\par\vfill\noindent\colorbox{bleu!8}{\parbox{\dimexpr\textwidth-2\fboxsep}{\small\color{bleu}\textbf{À retenir.} #1}}}
+
+\title{Prédire les pertes de rendement du maïs au Bénin\\à partir de la pluie satellitaire}
+\subtitle{Indice simple, apprentissage automatique et fiabilité}
+\author{Fred Adjibi}
+\institute{Projet personnel\\Master 2 Statistique et Probabilités, IMSP, Bénin}
+\date{}
+
+\begin{document}
+
+% 1 ------------------------------------------------------------------
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+% 2 ------------------------------------------------------------------
+\begin{frame}{Le problème : le risque de base}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{itemize}
+\item Le maïs, céréale principale, est cultivé presque entièrement \textbf{sous pluie}.
+\item L'\textbf{assurance indicielle} paie selon un indice météo, sans constat au champ : simple et peu coûteuse.
+\item Sa faiblesse : le \textbf{risque de base}, une vraie perte que l'indice ne déclenche pas.
+\end{itemize}
+\column{0.42\textwidth}
+\vspace{2mm}
+\begin{beamercolorbox}[sep=8pt]{}
+\colorbox{bleu!8}{\parbox{0.9\linewidth}{\color{bleu}\textbf{Question}\\[3pt]
+\normalsize Peut-on mieux prédire les mauvaises années de maïs avec la pluie satellite, et l'apprentissage automatique fait-il mieux qu'un indice simple ?}}
+\end{beamercolorbox}
+\end{columns}
+\aretenir{on juge un indice à ce qu'il laisse passer : les pertes non détectées.}
+\end{frame}
+
+% 3 ------------------------------------------------------------------
+\begin{frame}{Les données : 39 cellules, 35 ans}
+\begin{columns}[c]
+\column{0.42\textwidth}
+\centering\includegraphics[height=0.8\textheight]{../figures/fig1_carte_cellules.png}
+\column{0.56\textwidth}
+\small
+\begin{tabular}{@{}ll@{}}\toprule
+Rendements & GDHY, 0,5°, annuel \\
+Pluie & CHIRPS v2.0, journalière \\
+Températures & NASA POWER \\ \bottomrule
+\end{tabular}
+\vspace{3mm}
+\begin{itemize}
+\item Centre et nord (au-dessus de 9°\,N), 1982-2016 : \textbf{1\,365} cellules-années.
+\item Écart à la tendance : $r = (y-\hat y)/\hat y$.
+\item \textbf{Perte} si $r < -10\,\%$ : 27,1\,\% des cas ; sévère si $r < -25\,\%$ : 5,1\,\%.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% 4 ------------------------------------------------------------------
+\begin{frame}{Trois indices de pluie : le cumul juin-septembre gagne}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\centering
+\begin{tabular}{@{}lcc@{}}\toprule
+Indice & Spearman & Détection \\ \midrule
+\textbf{I1} juin-sept. & \textbf{0,261} & 32,2\,\% \\
+I2 floraison & 0,194 & 34,6\,\% \\
+I3 séquence sèche & 0,161 & 27,3\,\% \\ \bottomrule
+\end{tabular}
+
+\vspace{3mm}\footnotesize Détection : part des pertes tombant dans les 20\,\% de valeurs les plus basses de l'indice.
+\column{0.46\textwidth}
+\begin{itemize}
+\item I1 et I2 détectent autant (McNemar $p = 0{,}33$) : I1 est retenu, mieux lié à $r$.
+\item Copule de Clayton : $\theta = 0{,}43$, dépendance de queue $\lambda = 0{,}20$.
+\item Une perte extrême sur cinq coïncide avec une pluie extrêmement basse.
+\end{itemize}
+\end{columns}
+\aretenir{la pluie explique une partie des pertes, pas toutes.}
+\end{frame}
+
+% 5 ------------------------------------------------------------------
+\begin{frame}{Une validation honnête}
+\centering\fig{fig2_validation_loyo.png}{0.72\textwidth}
+\small
+\begin{itemize}
+\item On retire \textbf{une année entière} à la fois : toutes les cellules d'une même année partagent la même météo.
+\item Tendance, anomalies et réglages recalculés dans chaque pli ; l'année suivante est aussi retirée.
+\end{itemize}
+\end{frame}
+
+% 6 ------------------------------------------------------------------
+\begin{frame}{Deux vagues d'apprentissage}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\textbf{\color{bleu}Vague exploratoire}
+\begin{itemize}\small
+\item Une trentaine de variables : pluie par décade, début et fin de saison, températures, historique.
+\item Elastic net, forêt aléatoire, xgboost, logistique.
+\item Cible : perte oui / non.
+\end{itemize}
+\column{0.48\textwidth}
+\textbf{\color{bleu}Vague confirmatoire, fixée d'avance}
+\begin{itemize}\small
+\item Écrite et publiée sur GitHub \textbf{avant} d'être lancée, une seule fois.
+\item 10 variables agronomiques ; ridge, modèle mixte, xgboost monotone.
+\item Règle : un modèle bat I1 si l'IC bootstrap à 98,3\,\% de la différence d'AUC exclut 0.
+\end{itemize}
+\end{columns}
+\aretenir{la seconde vague protège contre la sélection après coup.}
+\end{frame}
+
+% 7 ------------------------------------------------------------------
+\begin{frame}{Résultat : un gain cohérent, mais non établi}
+\begin{columns}[c]
+\column{0.58\textwidth}
+\centering\fig{figA_gain_auc.png}{\linewidth}
+\column{0.4\textwidth}
+\small
+\begin{tabular}{@{}lc@{}}\toprule
+Modèle & AUC \\ \midrule
+Seuil sur I1 & 0,662 \\
+Elastic net & 0,703 \\
+Ridge & 0,710 \\
+Modèle mixte & 0,705 \\
+xgboost monotone & 0,696 \\ \bottomrule
+\end{tabular}
+
+\vspace{2mm}
+Risque de base (20\,\% de fausses alertes) : \textbf{63\,\% → 55\,\%}.
+\end{columns}
+\aretenir{deux analyses indépendantes convergent vers +0,04 d'AUC, mais tous les intervalles contiennent 0.}
+\end{frame}
+
+% 8 ------------------------------------------------------------------
+\begin{frame}{Où l'apprentissage aide : les années normales}
+\begin{columns}[c]
+\column{0.56\textwidth}
+\centering\fig{figB_detection_type_annee.png}{\linewidth}
+\column{0.42\textwidth}
+\begin{itemize}
+\item Année sèche : I1 voit déjà \textbf{87\,\%} des pertes.
+\item Année normale, où se trouvent \textbf{les trois quarts} des pertes : I1 en voit 23\,\%, l'elastic net \textbf{39\,\%}.
+\item Pertes sévères : 41\,\% → 59\,\%.
+\end{itemize}
+\end{columns}
+\aretenir{l'apprentissage capte des pertes que la pluie totale ne voit pas (répartition de la pluie, chaleur).}
+\end{frame}
+
+% 9 ------------------------------------------------------------------
+\begin{frame}{Fiabilité : probabilités et prédiction conforme}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\textbf{\color{bleu}Calibration}
+\begin{itemize}\small
+\item Skill de Brier de l'elastic net : 0,086.
+\item Probabilités proches de la fréquence moyenne : utiles pour classer, pas encore pour fixer une prime.
+\end{itemize}
+\column{0.48\textwidth}
+\textbf{\color{bleu}Prédiction conforme ($\alpha = 0{,}10$)}
+\begin{itemize}\small
+\item Couverture des pertes : 84,6\,\%, sous les 90\,\% visés.
+\item Par année : médiane 100\,\%, mais 0\,\% certaines années.
+\item 64\,\% des pertes reçoivent l'ensemble \{perte, normale\}.
+\end{itemize}
+\end{columns}
+\aretenir{la garantie suppose des années échangeables ; les pertes arrivant par années entières, elle ne tient pas.}
+\end{frame}
+
+% 10 -----------------------------------------------------------------
+\begin{frame}{La vraie limite : 35 années}
+\centering
+\vspace{2mm}
+\chiffre{1\,365}{cellules-années}\hfill
+\chiffre{35}{années indépendantes}\hfill
+\chiffre{35/35}{plis sans écart de sensibilité à I1 entre cellules}
+\vspace{6mm}
+\begin{itemize}
+\item Les 39 cellules d'une même année partagent la même météo : l'information réelle tient en \textbf{35 observations}.
+\item DeLong, qui traite les 1\,365 cas comme indépendants, donne $p = 0{,}005$ ; le bootstrap par année donne $[-0{,}025 ; 0{,}105]$.
+\item Rendements modélisés (GDHY) ; pertes non climatiques (ravageurs, prix) hors de portée.
+\end{itemize}
+\aretenir{le gain observé est plausible mais pas démontré, faute d'années.}
+\end{frame}
+
+% 11 -----------------------------------------------------------------
+\begin{frame}{Conclusion et pistes}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{\color{bleu}Ce que l'on retient}
+\begin{itemize}\small
+\item Un indice simple, le cumul juin-septembre, détecte bien les pertes des années sèches.
+\item L'apprentissage, validé sans fuite, suggère un gain d'environ 0,04 d'AUC, surtout en année normale.
+\item Ce gain n'est pas établi : 35 années ne suffisent pas.
+\end{itemize}
+\column{0.46\textwidth}
+\textbf{\color{bleu}Pistes}
+\begin{itemize}\small
+\item Plus d'années indépendantes : rendements par commune, enquêtes.
+\item D'autres variables : végétation (NDVI), humidité du sol.
+\item Prédiction conforme adaptée à la dépendance.
+\item Valeurs extrêmes pour la queue des pertes sévères.
+\end{itemize}
+\end{columns}
+\vfill
+\centering{\color{bleu}\large\bfseries Merci de votre attention}
+\end{frame}
+
+\end{document}
